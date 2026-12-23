@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: askdsa_test
+          POSTGRES_USER: askdsa
+          POSTGRES_PASSWORD: askdsa_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U askdsa -d askdsa_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://askdsa:askdsa_test@localhost:5433/askdsa_test
+      TEST_DATABASE_URL: postgresql://askdsa:askdsa_test@localhost:5433/askdsa_test
+      WEB_ORIGIN: http://localhost:5173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+      - run: npm ci --prefix backend
+      - run: npm ci --prefix frontend
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
